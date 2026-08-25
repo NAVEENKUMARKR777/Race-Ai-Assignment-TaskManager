@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content:space-between;">
+    <h1>Projects</h1>
+    <a class="btn btn-primary" href="{% url 'tasks:project-create' %}">New project</a>
+</div>
+
+<div class="card">
+    {% for project in projects %}
+        <div class="task-item">
+            <a href="{{ project.get_absolute_url }}">{{ project.name }}</a>
+            <span class="muted">owned by {{ project.owner.username }}</span>
+        </div>
+    {% empty %}
+        <p class="muted">You're not a member of any projects yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

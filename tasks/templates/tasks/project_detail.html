@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content:space-between;">
+    <h1>{{ project.name }}</h1>
+    {% if is_owner %}
+        <div class="actions">
+            <a class="btn" href="{% url 'tasks:project-update' project.pk %}">Edit</a>
+            <a class="btn btn-danger" href="{% url 'tasks:project-delete' project.pk %}">Delete</a>
+        </div>
+    {% endif %}
+</div>
+
+{% if project.description %}<p>{{ project.description }}</p>{% endif %}
+<p class="muted">Owner: {{ project.owner.username }}</p>
+{% endblock %}
