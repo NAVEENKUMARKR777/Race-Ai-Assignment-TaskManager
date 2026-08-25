@@ -12,8 +12,21 @@ from django.utils import timezone
 
 class TaskQuerySet(models.QuerySet):
     def overdue(self):
-        """Tasks whose due_date has passed and that are not yet Done."""
-        return self.filter(due_date__lt=timezone.localdate()).exclude(status=self.model.Status.DONE)
+        """
+        Tasks whose due_date has passed and that are not yet Done.
+
+        Deliberately status__in=[TODO, IN_PROGRESS] rather than
+        exclude(status=DONE): both are semantically equivalent (Status
+        only has 3 values), but MySQL's optimizer will use the
+        (status, due_date) index for an IN-list (it expands to an
+        index range scan per value) while it falls back to a full
+        table scan for status <> 'DONE'. Confirmed via EXPLAIN - see
+        QUERIES.md.
+        """
+        return self.filter(
+            status__in=[self.model.Status.TODO, self.model.Status.IN_PROGRESS],
+            due_date__lt=timezone.localdate(),
+        )
 
     def for_user(self, user):
         return self.filter(assigned_to=user)
