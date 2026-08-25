@@ -17,4 +17,5 @@ urlpatterns = [
     path("tasks/<int:pk>/", views.TaskDetailView.as_view(), name="task-detail"),
     path("tasks/<int:pk>/edit/", views.TaskUpdateView.as_view(), name="task-update"),
     path("tasks/<int:pk>/delete/", views.TaskDeleteView.as_view(), name="task-delete"),
+    path("tasks/<int:pk>/comments/add/", views.CommentCreateView.as_view(), name="comment-create"),
 ]

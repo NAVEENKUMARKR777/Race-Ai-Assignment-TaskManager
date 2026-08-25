@@ -22,4 +22,25 @@
         {% if task.due_date %}Due: {{ task.due_date }}{% endif %}
     </p>
 </div>
+
+<h2>Comments</h2>
+<div class="card">
+    {% for comment in task.comments.all %}
+        <div class="comment">
+            <strong>{{ comment.author.username }}</strong>
+            <span class="muted">{{ comment.created_at }}</span>
+            <p>{{ comment.body|linebreaksbr }}</p>
+        </div>
+    {% empty %}
+        <p class="muted">No comments yet.</p>
+    {% endfor %}
+
+    <form method="post" action="{% url 'tasks:comment-create' task.pk %}">
+        {% csrf_token %}
+        {{ comment_form.non_field_errors }}
+        {{ comment_form.body }}
+        {{ comment_form.body.errors }}
+        <button class="btn btn-primary" type="submit" style="margin-top:0.5rem;">Add comment</button>
+    </form>
+</div>
 {% endblock %}

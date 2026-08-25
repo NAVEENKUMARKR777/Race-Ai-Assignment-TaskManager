@@ -1,10 +1,13 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import get_object_or_404
+from django.core.exceptions import PermissionDenied
+from django.db.models import Prefetch
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from tasks.forms import ProjectForm, TaskForm
-from tasks.models import Project, Task
+from tasks.forms import CommentForm, ProjectForm, TaskForm
+from tasks.models import Comment, Project, Task
 from tasks.permissions import (
     ProjectMemberRequiredMixin,
     ProjectOwnerForCreateMixin,
@@ -71,11 +74,17 @@ class TaskDetailView(TaskMemberRequiredMixin, DetailView):
     context_object_name = "task"
 
     def get_object(self):
-        return get_object_or_404(Task.objects.select_related("project", "assigned_to"), pk=self.kwargs["pk"])
+        return get_object_or_404(
+            Task.objects.select_related("project", "assigned_to").prefetch_related(
+                Prefetch("comments", queryset=Comment.objects.select_related("author"))
+            ),
+            pk=self.kwargs["pk"],
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["can_manage"] = self.object.project.is_owner(self.request.user)
+        context["comment_form"] = CommentForm()
         return context
 
 
@@ -119,3 +128,32 @@ class TaskDeleteView(TaskOwnerRequiredMixin, DeleteView):
 
     def get_success_url(self):
         return reverse("tasks:project-detail", args=[self.object.project_id])
+
+
+class CommentCreateView(LoginRequiredMixin, View):
+    """Any user who can view the task (a project member) may comment on it."""
+
+    def get_task(self):
+        return get_object_or_404(Task.objects.select_related("project"), pk=self.kwargs["pk"])
+
+    def post(self, request, pk):
+        task = self.get_task()
+        if not task.project.is_member(request.user):
+            raise PermissionDenied("You must be a project member to comment on this task.")
+
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.task = task
+            comment.author = request.user
+            comment.save()
+            return redirect(task.get_absolute_url())
+
+        context = {
+            "task": Task.objects.select_related("project", "assigned_to")
+            .prefetch_related(Prefetch("comments", queryset=Comment.objects.select_related("author")))
+            .get(pk=task.pk),
+            "comment_form": form,
+            "can_manage": task.project.is_owner(request.user),
+        }
+        return render(request, "tasks/task_detail.html", context)
