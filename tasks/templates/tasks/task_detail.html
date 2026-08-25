@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content:space-between;">
+    <h1>{{ task.title }}</h1>
+    {% if can_manage %}
+        <div class="actions">
+            <a class="btn" href="{% url 'tasks:task-update' task.pk %}">Edit</a>
+            <a class="btn btn-danger" href="{% url 'tasks:task-delete' task.pk %}">Delete</a>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <p>
+        <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+        <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+    </p>
+    <p class="muted">
+        Project: <a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a><br>
+        Assigned to: {{ task.assigned_to.username|default:"Unassigned" }}<br>
+        {% if task.due_date %}Due: {{ task.due_date }}{% endif %}
+    </p>
+</div>
+{% endblock %}

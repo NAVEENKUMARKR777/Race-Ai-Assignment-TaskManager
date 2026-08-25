@@ -1,11 +1,17 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from tasks.forms import ProjectForm
-from tasks.models import Project
-from tasks.permissions import ProjectMemberRequiredMixin, ProjectOwnerRequiredMixin
+from tasks.forms import ProjectForm, TaskForm
+from tasks.models import Project, Task
+from tasks.permissions import (
+    ProjectMemberRequiredMixin,
+    ProjectOwnerForCreateMixin,
+    ProjectOwnerRequiredMixin,
+    TaskMemberRequiredMixin,
+    TaskOwnerRequiredMixin,
+)
 
 
 class ProjectListView(LoginRequiredMixin, ListView):
@@ -28,6 +34,7 @@ class ProjectDetailView(ProjectMemberRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_owner"] = self.object.is_owner(self.request.user)
+        context["tasks"] = self.object.tasks.select_related("assigned_to").order_by("status", "due_date")
         return context
 
 
@@ -57,3 +64,58 @@ class ProjectDeleteView(ProjectOwnerRequiredMixin, DeleteView):
 
     def get_object(self, queryset=None):
         return self.get_project()
+
+
+class TaskDetailView(TaskMemberRequiredMixin, DetailView):
+    template_name = "tasks/task_detail.html"
+    context_object_name = "task"
+
+    def get_object(self):
+        return get_object_or_404(Task.objects.select_related("project", "assigned_to"), pk=self.kwargs["pk"])
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["can_manage"] = self.object.project.is_owner(self.request.user)
+        return context
+
+
+class TaskCreateView(ProjectOwnerForCreateMixin, CreateView):
+    """A task can be assigned to any user via assigned_to, not just the owner."""
+
+    model = Task
+    form_class = TaskForm
+    template_name = "tasks/task_form.html"
+
+    def form_valid(self, form):
+        form.instance.project = self.get_project()
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["project"] = self.get_project()
+        return context
+
+
+class TaskUpdateView(TaskOwnerRequiredMixin, UpdateView):
+    model = Task
+    form_class = TaskForm
+    template_name = "tasks/task_form.html"
+
+    def get_object(self, queryset=None):
+        return self.get_task()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["project"] = self.object.project
+        return context
+
+
+class TaskDeleteView(TaskOwnerRequiredMixin, DeleteView):
+    model = Task
+    template_name = "tasks/task_confirm_delete.html"
+
+    def get_object(self, queryset=None):
+        return self.get_task()
+
+    def get_success_url(self):
+        return reverse("tasks:project-detail", args=[self.object.project_id])

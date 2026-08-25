@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit task{% else %}New task{% endif %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:480px;">
+    <h1>{% if object %}Edit task{% else %}New task{% endif %}</h1>
+    <p class="muted">Project: {{ project.name }}</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <p>
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {{ field.errors }}
+            </p>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Save</button>
+        {% if object %}<a class="btn" href="{{ object.get_absolute_url }}">Cancel</a>
+        {% else %}<a class="btn" href="{{ project.get_absolute_url }}">Cancel</a>{% endif %}
+    </form>
+</div>
+{% endblock %}

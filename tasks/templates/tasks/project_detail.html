@@ -13,4 +13,32 @@
 
 {% if project.description %}<p>{{ project.description }}</p>{% endif %}
 <p class="muted">Owner: {{ project.owner.username }}</p>
+
+<div class="actions" style="justify-content:space-between;">
+    <h2>Tasks</h2>
+    {% if is_owner %}
+        <a class="btn btn-primary" href="{% url 'tasks:task-create' project.pk %}">New task</a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+        <tr><th>Title</th><th>Status</th><th>Priority</th><th>Due</th><th>Assigned to</th></tr>
+        </thead>
+        <tbody>
+        {% for task in tasks %}
+            <tr>
+                <td><a href="{{ task.get_absolute_url }}">{{ task.title }}</a></td>
+                <td><span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                <td><span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+                <td>{{ task.due_date|default:"—" }}</td>
+                <td>{{ task.assigned_to.username|default:"Unassigned" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="muted">No tasks yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}
