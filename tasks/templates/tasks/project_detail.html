@@ -14,6 +14,12 @@
 {% if project.description %}<p>{{ project.description }}</p>{% endif %}
 <p class="muted">Owner: {{ project.owner.username }}</p>
 
+<p>
+    <span class="badge badge-TODO">To Do: {{ project.todo_count }}</span>
+    <span class="badge badge-IN_PROGRESS">In Progress: {{ project.in_progress_count }}</span>
+    <span class="badge badge-DONE">Done: {{ project.done_count }}</span>
+</p>
+
 <div class="actions" style="justify-content:space-between;">
     <h2>Tasks</h2>
     {% if is_owner %}
@@ -32,7 +38,14 @@
                 <td><a href="{{ task.get_absolute_url }}">{{ task.title }}</a></td>
                 <td><span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span></td>
                 <td><span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
-                <td>{{ task.due_date|default:"—" }}</td>
+                <td>
+                    {% if task.due_date %}
+                        {{ task.due_date }}
+                        {% if task.due_date < today and task.status != "DONE" %}<span class="overdue">overdue</span>{% endif %}
+                    {% else %}
+                        <span class="muted">&mdash;</span>
+                    {% endif %}
+                </td>
                 <td>{{ task.assigned_to.username|default:"Unassigned" }}</td>
             </tr>
         {% empty %}

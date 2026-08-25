@@ -60,12 +60,19 @@ class ProjectDetailView(ProjectMemberRequiredMixin, DetailView):
     context_object_name = "project"
 
     def get_object(self):
-        return get_object_or_404(Project.objects.select_related("owner"), pk=self.kwargs["pk"])
+        # with_status_counts() annotates todo/in_progress/done counts in one
+        # query (conditional Count), instead of fetching every task and
+        # counting in Python. See QUERIES.md.
+        return get_object_or_404(
+            Project.objects.with_status_counts().select_related("owner"),
+            pk=self.kwargs["pk"],
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_owner"] = self.object.is_owner(self.request.user)
         context["tasks"] = self.object.tasks.select_related("assigned_to").order_by("status", "due_date")
+        context["today"] = timezone.localdate()
         return context
 
 
