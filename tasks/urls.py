@@ -5,9 +5,7 @@ from tasks import views
 app_name = "tasks"
 
 urlpatterns = [
-    # "dashboard" is aliased to the project list for now; the real
-    # dashboard view (my-tasks-by-status) replaces it once it lands.
-    path("", views.ProjectListView.as_view(), name="dashboard"),
+    path("", views.DashboardView.as_view(), name="dashboard"),
     path("projects/", views.ProjectListView.as_view(), name="project-list"),
     path("projects/create/", views.ProjectCreateView.as_view(), name="project-create"),
     path("projects/<int:pk>/", views.ProjectDetailView.as_view(), name="project-detail"),

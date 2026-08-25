@@ -1,0 +1,11 @@
+<div class="task-item">
+    <a href="{% url 'tasks:task-detail' task.pk %}">{{ task.title }}</a>
+    <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+    <div class="muted">
+        {{ task.project.name }}
+        {% if task.due_date %}
+            &middot; due {{ task.due_date }}
+            {% if task.due_date < today and task.status != "DONE" %}<span class="overdue">(overdue)</span>{% endif %}
+        {% endif %}
+    </div>
+</div>

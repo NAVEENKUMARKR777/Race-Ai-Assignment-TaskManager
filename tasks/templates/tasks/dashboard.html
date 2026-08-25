@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>My tasks</h1>
+
+<p>
+    {% if show_overdue %}
+        <strong>Showing overdue tasks only.</strong>
+        <a class="btn" href="{% url 'tasks:dashboard' %}">Show all my tasks</a>
+    {% else %}
+        <a class="btn {% if overdue_count %}btn-danger{% endif %}" href="?filter=overdue">
+            Overdue ({{ overdue_count }})
+        </a>
+    {% endif %}
+</p>
+
+<div class="columns">
+    <div class="card column">
+        <h3>To Do ({{ todo_tasks|length }})</h3>
+        {% for task in todo_tasks %}
+            {% include "tasks/_task_row.html" %}
+        {% empty %}
+            <p class="muted">Nothing here.</p>
+        {% endfor %}
+    </div>
+    <div class="card column">
+        <h3>In Progress ({{ in_progress_tasks|length }})</h3>
+        {% for task in in_progress_tasks %}
+            {% include "tasks/_task_row.html" %}
+        {% empty %}
+            <p class="muted">Nothing here.</p>
+        {% endfor %}
+    </div>
+    <div class="card column">
+        <h3>Done ({{ done_tasks|length }})</h3>
+        {% for task in done_tasks %}
+            {% include "tasks/_task_row.html" %}
+        {% empty %}
+            <p class="muted">Nothing here.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -3,8 +3,9 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views import View
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
 from tasks.forms import CommentForm, ProjectForm, TaskForm
 from tasks.models import Comment, Project, Task
@@ -15,6 +16,33 @@ from tasks.permissions import (
     TaskMemberRequiredMixin,
     TaskOwnerRequiredMixin,
 )
+
+
+class DashboardView(LoginRequiredMixin, TemplateView):
+    """Logged-in landing page: the current user's assigned tasks, grouped by status."""
+
+    template_name = "tasks/dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+
+        my_tasks = Task.objects.for_user(user).select_related("project")
+        show_overdue = self.request.GET.get("filter") == "overdue"
+        if show_overdue:
+            my_tasks = my_tasks.overdue()
+
+        context.update(
+            {
+                "show_overdue": show_overdue,
+                "overdue_count": Task.objects.for_user(user).overdue().count(),
+                "todo_tasks": my_tasks.filter(status=Task.Status.TODO),
+                "in_progress_tasks": my_tasks.filter(status=Task.Status.IN_PROGRESS),
+                "done_tasks": my_tasks.filter(status=Task.Status.DONE),
+                "today": timezone.localdate(),
+            }
+        )
+        return context
 
 
 class ProjectListView(LoginRequiredMixin, ListView):
